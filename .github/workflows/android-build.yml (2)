@@ -1,0 +1,43 @@
+name: Android APK erstellen
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Workflow auschecken
+        uses: actions/checkout@v4
+      - name: Projekt entpacken und pruefen
+        run: |
+          python3 - <<'PYDATA'
+          import pathlib, base64, gzip, json, hashlib
+          payload = pathlib.Path('lithophane-project.b64').read_text().strip()
+          assert hashlib.sha256(payload.encode()).hexdigest() == 'dae9ee44524a154fc9c2ef081c8481db540ff0ce2fa0efffc85bf5eb506e1b8d', 'Projektdaten unvollstaendig oder veraendert'
+          files = json.loads(gzip.decompress(base64.b64decode(payload, validate=True)))
+          for name, data in files.items():
+              path = pathlib.Path(name)
+              path.parent.mkdir(parents=True, exist_ok=True)
+              path.write_bytes(base64.b64decode(data, validate=True))
+              print(name, path.stat().st_size)
+          assert len(files) == 9
+          PYDATA
+      - name: Android SDK einrichten
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: APK bauen
+        run: gradle assembleDebug --no-daemon
+      - name: APK bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: LithophaneSphere
+          path: app/build/outputs/apk/debug/app-debug.apk
