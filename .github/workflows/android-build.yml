@@ -21,7 +21,7 @@ jobs:
           python3 - <<'PYDATA'
           import pathlib, base64, gzip, json, hashlib
           payload = pathlib.Path('lithophane-project.b64').read_text().strip()
-          assert hashlib.sha256(payload.encode()).hexdigest() == 'f7ce29f4f0dd05c19c22c74db69304bc28ed909a4a50f5d7559131267320aae3', 'Projektdaten unvollstaendig oder veraendert'
+          assert hashlib.sha256(payload.encode()).hexdigest() == 'fbbde5f1be7086c94a4292c5912e5969c8c3bb96290a9d37672c6538ead86c31', 'Projektdaten unvollstaendig oder veraendert'
           files = json.loads(gzip.decompress(base64.b64decode(payload, validate=True)))
           for name, data in files.items():
               path = pathlib.Path(name)
